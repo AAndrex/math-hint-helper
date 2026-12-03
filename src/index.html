@@ -42,7 +42,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 </head>
 <body>
 <h1>Math Hint Helper</h1>
-<p class="sub">Keep this beside Goodnotes in Split View. I check your work when you pause, and I only show a hint if you ask.</p>
+<p class="sub">Keep this beside Goodnotes in Slide Over or Split View. I check your work when you pause, and I only show a hint if you ask.</p>
 
 <section id="setup" class="card" hidden>
   <h2 style="margin:0 0 6px;font-size:19px">One-time setup</h2>
@@ -103,6 +103,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
       <input id="pauseSec" type="number" min="1" max="30" inputmode="numeric">
       <label for="gapSec">Minimum seconds between checks</label>
       <input id="gapSec" type="number" min="5" max="600" inputmode="numeric">
+      <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input id="sound" type="checkbox" style="width:22px;height:22px"> Play a chime when a hint is ready</label>
       <p class="note">Spent so far: <span id="spend"></span> (estimate)</p>
       <div class="row">
         <button id="resetSpend" class="sec small" type="button">Reset counter</button>
@@ -110,7 +111,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
       </div>
     </details>
   </section>
-  <p class="note">Tip: Safari must stay on screen (Split View or Slide Over). If you switch Safari away completely, iPadOS pauses it.</p>
+  <p class="note">Tip: share your entire screen and keep Safari in Slide Over or Split View. If you close Safari or switch away from it completely, iPadOS pauses it. A chime plays when a hint is ready.</p>
 </main>
 <script src="app.js"></script>
 </body>

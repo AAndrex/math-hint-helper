@@ -50,10 +50,28 @@ function renderSetup() {
   $("model").value = settings.model;
   $("pauseSec").value = settings.pauseSec;
   $("gapSec").value = settings.gapSec;
+  $("sound").checked = settings.sound !== false;
 }
 
 // ---------- capture ----------
+let audioCtx = null;
+function chime() {
+  try {
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime;
+    [660, 880].forEach((f, i) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = f; o.type = "sine";
+      g.gain.setValueAtTime(0.0001, t + i * 0.18);
+      g.gain.exponentialRampToValueAtTime(0.25, t + i * 0.18 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.18 + 0.35);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(t + i * 0.18); o.stop(t + i * 0.18 + 0.4);
+    });
+  } catch {}
+}
 async function start() {
+  try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch {}
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
     setStatus("This browser can't share the screen. Use Safari on iPadOS 27 or later.", "bad");
     return;
@@ -236,7 +254,7 @@ function offer() {
   $("askTeaser").textContent = pending.teaser || "";
   show("ask", true); show("askButtons", true); show("hintBox", false);
   setStatus("I have a hint ready if you want it.", "busy");
-  try { navigator.vibrate?.(60); } catch {}
+  if (settings.sound !== false) chime();
 }
 function showHint() {
   $("hintLabel").textContent = ["Hint 1 of 3: a nudge", "Hint 2 of 3: the method", "Hint 3 of 3: the fix"][hintLevel];
@@ -269,6 +287,7 @@ $("newProblem").addEventListener("click", () => {
   store.set("notes", notes); store.set("dismissed", []); renderNotes();
   setStatus("Memory cleared. Show me the new question.", "ok");
 });
+$("sound").addEventListener("change", (e) => { settings.sound = e.target.checked; store.set("settings", settings); });
 $("model").addEventListener("change", (e) => { settings.model = e.target.value; store.set("settings", settings); });
 $("pauseSec").addEventListener("change", (e) => { settings.pauseSec = Math.max(1, +e.target.value || 3); store.set("settings", settings); });
 $("gapSec").addEventListener("change", (e) => { settings.gapSec = Math.max(5, +e.target.value || 20); store.set("settings", settings); });
