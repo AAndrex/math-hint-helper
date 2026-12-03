@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Math Hint Helper</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#121416);--card:light-dark(#ffffff,#1b1e22);--ink:light-dark(#16181c,#eceef1);--soft:light-dark(#5d6470,#9ea6b2);--line:light-dark(#e3e1da,#2c3036);--go:#2f5fe0;--ok:#1d8a52;--warn:#c4401f;--amber:#b7791f;--paper:light-dark(#fffdf3,#1f2124)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,sans-serif;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left))}
+h1{font-size:26px;line-height:1.1;letter-spacing:-.02em;margin:0 0 4px}
+.sub{color:var(--soft);margin:0 0 16px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+button{font:600 16px -apple-system,system-ui,sans-serif;min-height:46px;padding:0 18px;border-radius:11px;border:0;background:var(--go);color:#fff;cursor:pointer}
+button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.small{min-height:38px;font-size:14px;padding:0 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+input,select{font:16px -apple-system,system-ui,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+label{display:block;font-size:14px;color:var(--soft);margin:10px 0 4px}
+#status{display:flex;gap:10px;align-items:center;font-weight:600;margin:0 0 14px}
+#status::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--soft);flex:none}
+#status[data-tone=ok]::before{background:var(--ok)}
+#status[data-tone=busy]::before{background:var(--amber);animation:pulse 1.2s infinite}
+#status[data-tone=bad]{color:var(--warn)}#status[data-tone=bad]::before{background:var(--warn)}
+@keyframes pulse{50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){#status[data-tone=busy]::before{animation:none}}
+#ask{border:2px solid var(--amber);background:var(--paper)}
+#ask h2{font-size:20px;margin:0 0 4px;letter-spacing:-.01em}
+#askTeaser{margin:0 0 12px;color:var(--soft)}
+#hintLabel{font-size:13px;font-weight:700;color:var(--amber);margin:0 0 4px}
+#hintText{font-size:18px;line-height:1.45;margin:0 0 12px}
+.mem h3{font-size:14px;color:var(--soft);margin:0 0 4px;font-weight:600}
+.mem p{white-space:pre-wrap;margin:0 0 12px;font-size:15px}
+video{width:100%;border-radius:10px;background:#000;aspect-ratio:4/3;object-fit:contain;display:block}
+details summary{cursor:pointer;font-weight:600;min-height:32px}
+.note{font-size:13px;color:var(--soft)}
+#spend{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<h1>Math Hint Helper</h1>
+<p class="sub">Keep this beside Goodnotes in Split View. I check your work when you pause, and I only show a hint if you ask.</p>
+
+<section id="setup" class="card" hidden>
+  <h2 style="margin:0 0 6px;font-size:19px">One-time setup</h2>
+  <p class="note" style="margin:0">Paste your Anthropic API key. It stays on this iPad and is only sent to Anthropic.</p>
+  <label for="keyInput">API key</label>
+  <input id="keyInput" type="password" autocomplete="off" placeholder="sk-ant-…">
+  <p id="keyMsg" class="note" style="color:var(--warn)"></p>
+  <button id="saveKey" type="button">Save key</button>
+</section>
+
+<main id="main" hidden>
+  <p id="status">Not watching yet.</p>
+
+  <section id="ask" class="card" hidden aria-live="polite">
+    <h2 id="askTitle">I think I spotted something.</h2>
+    <p id="askTeaser"></p>
+    <div id="askButtons" class="row">
+      <button id="yesBtn" type="button">Yes, give me a hint</button>
+      <button id="noBtn" class="sec" type="button">Not now</button>
+    </div>
+    <div id="hintBox" hidden>
+      <p id="hintLabel"></p>
+      <p id="hintText"></p>
+      <div class="row">
+        <button id="moreBtn" type="button">More help</button>
+        <button id="gotBtn" class="sec" type="button">Got it</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="row" style="margin-bottom:14px">
+    <button id="startBtn" type="button">Start watching</button>
+    <button id="stopBtn" class="sec" type="button" hidden>Stop</button>
+    <button id="checkNow" class="sec" type="button">Check now</button>
+  </div>
+
+  <section class="card mem">
+    <h3>The problem, as I remember it</h3>
+    <p id="memQuestion"></p>
+    <h3>Your work so far</h3>
+    <p id="memWork"></p>
+    <button id="newProblem" class="sec small" type="button">New problem</button>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>What I'm seeing</summary>
+      <video id="preview" muted playsinline autoplay></video>
+    </details>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Settings</summary>
+      <label for="model">Model</label>
+      <select id="model"></select>
+      <label for="pauseSec">Seconds of pause before I check</label>
+      <input id="pauseSec" type="number" min="1" max="30" inputmode="numeric">
+      <label for="gapSec">Minimum seconds between checks</label>
+      <input id="gapSec" type="number" min="5" max="600" inputmode="numeric">
+      <p class="note">Spent so far: <span id="spend"></span> (estimate)</p>
+      <div class="row">
+        <button id="resetSpend" class="sec small" type="button">Reset counter</button>
+        <button id="forgetKey" class="sec small" type="button">Remove API key</button>
+      </div>
+    </details>
+  </section>
+  <p class="note">Tip: Safari must stay on screen (Split View or Slide Over). If you switch Safari away completely, iPadOS pauses it.</p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
